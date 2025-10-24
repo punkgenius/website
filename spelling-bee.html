@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spelling Bee Training - Master Your Words!</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6f42c1;
+            --success: #28a745;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --info: #17a2b8;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .game-container {
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+
+        .card {
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border: none;
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            padding: 20px;
+        }
+
+        .stats-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .level-badge {
+            font-size: 3rem;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .word-display {
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            border-radius: 15px;
+            margin: 20px 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .word-display::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 70%);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .definition-box {
+            background: #f8f9fa;
+            border-left: 4px solid var(--primary);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .btn-speak {
+            font-size: 1.5rem;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s;
+        }
+
+        .btn-speak:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        .btn-speak:active {
+            animation: speak-pulse 0.5s;
+        }
+
+        @keyframes speak-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .spelling-input {
+            font-size: 1.5rem;
+            text-align: center;
+            border: 3px solid var(--primary);
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .spelling-input:focus {
+            box-shadow: 0 0 20px rgba(111, 66, 193, 0.5);
+            border-color: var(--primary);
+        }
+
+        .btn-submit {
+            font-size: 1.2rem;
+            padding: 12px 40px;
+            border-radius: 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .progress {
+            height: 25px;
+            border-radius: 15px;
+            background-color: #e9ecef;
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            transition: width 0.5s ease;
+        }
+
+        .feedback {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: 5rem;
+            z-index: 1000;
+            transition: all 0.5s;
+            pointer-events: none;
+        }
+
+        .feedback.show {
+            transform: translate(-50%, -50%) scale(1);
+            animation: feedback-bounce 0.6s;
+        }
+
+        @keyframes feedback-bounce {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.3); }
+        }
+
+        .streak-badge {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            font-weight: bold;
+        }
+
+        .missed-words-badge {
+            background: var(--danger);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            font-weight: bold;
+        }
+
+        .celebration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: var(--warning);
+            animation: confetti-fall 3s linear;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .level-complete {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .word-counter {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(111, 66, 193, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--primary);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Header -->
+        <div class="text-center mb-4">
+            <h1 class="text-white display-3 fw-bold">
+                <i class="fas fa-star"></i> Spelling Bee Training <i class="fas fa-star"></i>
+            </h1>
+            <p class="text-white lead">Master your spelling, one word at a time!</p>
+        </div>
+
+        <!-- Stats Dashboard -->
+        <div class="row mb-4">
+            <div class="col-md-3 col-6">
+                <div class="stats-card">
+                    <div class="level-badge"><i class="fas fa-trophy"></i></div>
+                    <div>Level <span id="currentLevel">1</span></div>
+                    <small>Keep going!</small>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stats-card">
+                    <h2 id="totalScore">0</h2>
+                    <div>Total Score</div>
+                    <small>Points earned</small>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stats-card">
+                    <h2><i class="fas fa-fire"></i> <span id="streak">0</span></h2>
+                    <div>Streak</div>
+                    <small>Correct in a row</small>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stats-card">
+                    <h2 id="accuracy">100%</h2>
+                    <div>Accuracy</div>
+                    <small>Success rate</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="word-counter">
+                        <i class="fas fa-book"></i> Word <span id="currentWord">0</span> of <span id="totalWords">0</span>
+                    </span>
+                    <span class="missed-words-badge" id="missedBadge" style="display: none;">
+                        <i class="fas fa-redo"></i> <span id="missedCount">0</span> to review
+                    </span>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar" id="progressBar" role="progressbar" style="width: 0%">
+                        <span id="progressText">0%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Area -->
+        <div class="card" id="gameCard">
+            <div class="card-header">
+                <h3 class="mb-0 text-center">
+                    <i class="fas fa-graduation-cap"></i> Spell the Word!
+                </h3>
+            </div>
+            <div class="card-body">
+                <!-- Word Display -->
+                <div class="word-display" id="wordDisplay">
+                    <button class="btn-speak" id="speakBtn" title="Click to hear the word">
+                        <i class="fas fa-volume-up"></i>
+                    </button>
+                    <div class="mt-3">
+                        <small class="text-muted">Click the speaker to hear the word</small>
+                    </div>
+                </div>
+
+                <!-- Definition -->
+                <div class="definition-box" id="definitionBox" style="display: none;">
+                    <h5><i class="fas fa-book-open"></i> Definition</h5>
+                    <div id="definition">
+                        <span class="loading"></span> Loading definition...
+                    </div>
+                </div>
+
+                <!-- Spelling Input -->
+                <div class="mb-4">
+                    <input
+                        type="text"
+                        class="form-control spelling-input"
+                        id="spellingInput"
+                        placeholder="Type your spelling here..."
+                        autocomplete="off"
+                        spellcheck="false"
+                    >
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="text-center">
+                    <button class="btn btn-submit" id="submitBtn">
+                        <i class="fas fa-check-circle"></i> Check Spelling
+                    </button>
+                    <button class="btn btn-outline-secondary btn-lg ms-2" id="skipBtn" style="display: none;">
+                        <i class="fas fa-forward"></i> Skip
+                    </button>
+                </div>
+
+                <!-- Feedback Message -->
+                <div class="mt-4 text-center" id="feedbackMessage"></div>
+            </div>
+        </div>
+
+        <!-- Level Complete Screen -->
+        <div class="level-complete" id="levelComplete" style="display: none;">
+            <h2><i class="fas fa-star"></i> Level Complete! <i class="fas fa-star"></i></h2>
+            <p class="lead">Congratulations! You've mastered all words in this level!</p>
+            <div class="my-4">
+                <h3>Level <span id="completedLevel"></span> Stats</h3>
+                <p>Words Mastered: <strong><span id="wordsMastered"></span></strong></p>
+                <p>Final Accuracy: <strong><span id="finalAccuracy"></span>%</strong></p>
+                <p>Points Earned: <strong><span id="pointsEarned"></span></strong></p>
+            </div>
+            <button class="btn btn-light btn-lg" id="nextLevelBtn">
+                <i class="fas fa-arrow-right"></i> Continue to Level <span id="nextLevelNum"></span>
+            </button>
+        </div>
+
+        <!-- Game Complete Screen -->
+        <div class="level-complete" id="gameComplete" style="display: none;">
+            <h1><i class="fas fa-crown"></i> CHAMPION! <i class="fas fa-crown"></i></h1>
+            <p class="lead">You've mastered ALL levels! You're a spelling bee champion!</p>
+            <div class="my-4">
+                <h3>Final Stats</h3>
+                <p>Total Score: <strong><span id="finalScore"></span></strong></p>
+                <p>Overall Accuracy: <strong><span id="overallAccuracy"></span>%</strong></p>
+                <p>Total Words Mastered: <strong><span id="totalWordsMastered"></span></strong></p>
+            </div>
+            <button class="btn btn-light btn-lg" id="restartBtn">
+                <i class="fas fa-redo"></i> Start Over
+            </button>
+        </div>
+
+        <!-- Start Screen -->
+        <div class="card" id="startScreen">
+            <div class="card-header">
+                <h3 class="mb-0 text-center">Welcome to Spelling Bee Training!</h3>
+            </div>
+            <div class="card-body text-center">
+                <i class="fas fa-spell-check" style="font-size: 5rem; color: var(--primary);"></i>
+                <h4 class="mt-4">How to Play:</h4>
+                <ul class="list-unstyled text-start" style="max-width: 500px; margin: 0 auto;">
+                    <li class="mb-2"><i class="fas fa-check text-success"></i> Listen to each word by clicking the speaker button</li>
+                    <li class="mb-2"><i class="fas fa-check text-success"></i> Read the definition to understand the word</li>
+                    <li class="mb-2"><i class="fas fa-check text-success"></i> Type the correct spelling</li>
+                    <li class="mb-2"><i class="fas fa-check text-success"></i> Master all words in a level to advance</li>
+                    <li class="mb-2"><i class="fas fa-check text-success"></i> Missed words will repeat until you get them right</li>
+                </ul>
+                <p class="mt-4"><strong>5 Levels</strong> of increasing difficulty await you!</p>
+                <button class="btn btn-submit btn-lg mt-3" id="startBtn">
+                    <i class="fas fa-play"></i> Start Training
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feedback Animation -->
+    <div class="feedback" id="feedbackAnimation"></div>
+
+    <!-- Celebration Container -->
+    <div class="celebration" id="celebration"></div>
+
+    <script>
+        // Word Lists
+        const WORD_LISTS = [
+            {
+                level: 1,
+                name: "Beginner",
+                words: ["tag", "send", "deck", "stuck", "snug", "fish", "hold", "mind", "stay", "scrub", "draw", "brown", "cozy", "tint", "milk", "yawn", "tank", "want", "crowd", "pond", "skirt", "sharks", "quilt", "twigs", "taffy", "comfy", "stretch", "tight", "candy", "scrunch", "ruby", "close", "tackle", "wire", "skater", "giant", "bucket", "chance", "baskets", "tender", "paste", "melon", "farmer", "parent", "tail", "hockey", "slime", "insects", "teeth", "shortcut", "bait", "lure", "cluster", "forest", "hollow", "spinning", "baffling", "sizzling", "hoist", "search", "remind", "mango", "coral", "jangle", "shimmer", "blossoms", "swampy", "studded", "focus", "distress", "lessons", "moment", "ajar", "basil", "triple", "satin", "ahoy", "signal", "answer", "shuffle", "dollop", "minnows", "silver", "before", "circus", "writing", "kitchen", "sugar", "awkward", "seep", "sweet", "wheels", "faint", "fruit", "roam"]
+            },
+            {
+                level: 2,
+                name: "Intermediate",
+                words: ["goats", "woozy", "limbs", "ahead", "señor", "unicorn", "faraway", "heater", "pirates", "understand", "wooden", "leaning", "breakfast", "window", "acrobat", "message", "chocolate", "forepaw", "elephant", "hedgehog", "recipe", "garbage", "surprise", "mermaid", "bombarded", "disability", "incredible", "leather", "countess", "nervous", "peppercorn", "cartwheel", "raise", "weather", "zooming", "attacked", "turnout", "eaten", "streetlights", "journey", "courtyard", "shouting", "asleep", "curious", "dinosaur", "brilliant", "vacuum", "gorgeous", "monsoon", "dangerous", "avocado", "valentine", "February", "formation", "especially"]
+            },
+            {
+                level: 3,
+                name: "Advanced",
+                words: ["hesitate", "scorcher", "scavenger", "fragments", "deflated", "unleash", "ration", "cosmetics", "crawdad", "frustration", "unruly", "mascot", "aroma", "moustache", "artifacts", "perfume", "sinister", "tuxedo", "discoveries", "lurches", "language", "prognosis", "Buffalo", "sequins", "gallop", "fabulous", "lanky", "fluently", "mysterious", "brandished", "sardines", "anguish", "conical", "rickety", "lilt", "pediatric", "porridge", "democracy", "rummage", "beige", "ancestral", "grimace", "gaunt", "enormous", "geranium", "nautical", "dubious", "ebony", "foreign", "paltry", "verdict", "garbled", "encourages", "imitation", "miniature", "receptionist", "preamble", "plausible", "reprimanding", "commotion", "oblivion", "immigrants", "steeple", "spectators", "lanyards", "suspicious", "parchment", "ramshackle", "fugitive", "heron", "dissolving", "nomad", "billowed", "skewer", "Berlin", "lunacy", "conjure", "bracken", "noggin", "neon", "rakish", "hypnosis", "rotunda", "gusto", "toiletries", "gleaned", "jeered", "winsome", "prattling", "galore", "emporium", "atrium", "eccentric", "savant"]
+            },
+            {
+                level: 4,
+                name: "Expert",
+                words: ["almanac", "hippies", "samosas", "campaign", "pistachio", "mosque", "zombielike", "warlock", "colossus", "convulsively", "dimensional", "garishly", "graffitist", "Everest", "dexterity", "cavorting", "marauder", "conscience", "battlements", "deferential", "albatross", "khaki", "opalescent", "asphalt", "Yiddish", "talcum", "tranquilizer", "equestrian", "plaited", "monsieur", "manticores", "prestigious", "fraidycat", "guttural", "lo mein", "courier", "sans serif", "psyche", "stucco", "Frankenstein", "schema", "et cetera", "vidimus", "delphine", "slough", "archipelago", "serape", "puissance", "pinioning", "chignon", "pheromone", "galleon", "magnanimous", "chartreuse", "wainscoting", "Nehru"]
+            },
+            {
+                level: 5,
+                name: "Master",
+                words: ["gangly", "swaggering", "chimneys", "riveted", "plaid", "dirge", "zeal", "whittled", "depots", "fiberglass", "salvaged", "fissures", "enthusiastic", "discipline", "unfamiliar", "scurrying", "dignitaries", "pizzeria", "dismissal", "skittish", "careened", "nomination", "opportunist", "dictatorship", "comrades", "sporadic", "promenade", "repugnant", "invincible", "renowned", "parachute", "laborious", "appointment", "foreseeable", "ratify", "scalpel", "reclusive", "compassionate", "bulletin", "alfalfa", "officially", "crematorium", "bayonet", "amicable", "exuberant", "beautician", "equations", "assignment", "ultimatum", "whinnying", "squalor", "memoirs", "cylinders", "ominous", "muffler", "syndrome", "premises", "safari", "lasagna", "substantially", "mercantile", "formidable", "propaganda", "marquee", "proficient", "compunction", "emphatically", "hyperventilated", "ostracism", "onslaught", "ruefully", "misanthrope", "prototype", "cravenly", "mulberry", "hypocritical", "chlorine", "traumatic", "receipts", "solemnly", "begrudge", "contentious", "precocious", "ensemble", "cadre", "lye", "belfry", "lacrosse", "sluice", "cajolery", "vigilance", "residuals", "boutique", "peroxide", "aristocracy", "apocalypse"]
+            }
+        ];
+
+        // Game State
+        class SpellingBeeGame {
+            constructor() {
+                this.currentLevel = 0;
+                this.currentWordIndex = 0;
+                this.score = 0;
+                this.streak = 0;
+                this.correctCount = 0;
+                this.totalAttempts = 0;
+                this.missedWords = [];
+                this.masteredWords = [];
+                this.reviewMode = false;
+                this.levelStartScore = 0;
+
+                this.loadFromSession();
+                this.initializeSpeech();
+                this.attachEventListeners();
+                this.shuffleWords();
+            }
+
+            loadFromSession() {
+                const saved = sessionStorage.getItem('spellingBeeProgress');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    this.currentLevel = data.currentLevel || 0;
+                    this.score = data.score || 0;
+                    this.correctCount = data.correctCount || 0;
+                    this.totalAttempts = data.totalAttempts || 0;
+                }
+            }
+
+            saveToSession() {
+                const data = {
+                    currentLevel: this.currentLevel,
+                    score: this.score,
+                    correctCount: this.correctCount,
+                    totalAttempts: this.totalAttempts
+                };
+                sessionStorage.setItem('spellingBeeProgress', JSON.stringify(data));
+            }
+
+            shuffleWords() {
+                // Shuffle current level words
+                const words = WORD_LISTS[this.currentLevel].words;
+                for (let i = words.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [words[i], words[j]] = [words[j], words[i]];
+                }
+            }
+
+            initializeSpeech() {
+                this.synth = window.speechSynthesis;
+            }
+
+            attachEventListeners() {
+                document.getElementById('startBtn').addEventListener('click', () => this.startGame());
+                document.getElementById('submitBtn').addEventListener('click', () => this.checkSpelling());
+                document.getElementById('speakBtn').addEventListener('click', () => this.speakWord());
+                document.getElementById('nextLevelBtn').addEventListener('click', () => this.nextLevel());
+                document.getElementById('restartBtn').addEventListener('click', () => this.restart());
+
+                document.getElementById('spellingInput').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.checkSpelling();
+                    }
+                });
+            }
+
+            startGame() {
+                document.getElementById('startScreen').style.display = 'none';
+                document.getElementById('gameCard').style.display = 'block';
+                this.levelStartScore = this.score;
+                this.currentWordIndex = 0;
+                this.missedWords = [];
+                this.masteredWords = [];
+                this.reviewMode = false;
+                this.updateUI();
+                this.loadWord();
+            }
+
+            getCurrentWord() {
+                if (this.reviewMode && this.missedWords.length > 0) {
+                    return this.missedWords[0];
+                }
+                return WORD_LISTS[this.currentLevel].words[this.currentWordIndex];
+            }
+
+            loadWord() {
+                const word = this.getCurrentWord();
+                document.getElementById('spellingInput').value = '';
+                document.getElementById('spellingInput').focus();
+                document.getElementById('feedbackMessage').innerHTML = '';
+                document.getElementById('definitionBox').style.display = 'none';
+
+                // Speak word automatically
+                setTimeout(() => this.speakWord(), 500);
+
+                // Load definition
+                this.loadDefinition(word);
+
+                this.updateUI();
+            }
+
+            async loadDefinition(word) {
+                const definitionBox = document.getElementById('definitionBox');
+                const definitionDiv = document.getElementById('definition');
+
+                definitionBox.style.display = 'block';
+                definitionDiv.innerHTML = '<span class="loading"></span> Loading definition...';
+
+                try {
+                    const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+
+                    if (!response.ok) {
+                        throw new Error('Definition not found');
+                    }
+
+                    const data = await response.json();
+                    const entry = data[0];
+
+                    let definitionHTML = '';
+
+                    if (entry.meanings && entry.meanings.length > 0) {
+                        const meaning = entry.meanings[0];
+                        const partOfSpeech = meaning.partOfSpeech;
+                        const definition = meaning.definitions[0].definition;
+                        const example = meaning.definitions[0].example;
+
+                        definitionHTML = `
+                            <p><strong class="text-primary">(${partOfSpeech})</strong> ${definition}</p>
+                            ${example ? `<p class="text-muted"><em>Example: "${example}"</em></p>` : ''}
+                        `;
+                    }
+
+                    definitionDiv.innerHTML = definitionHTML || '<p>Definition not available</p>';
+                } catch (error) {
+                    definitionDiv.innerHTML = '<p class="text-muted">Definition not available for this word.</p>';
+                }
+            }
+
+            speakWord() {
+                const word = this.getCurrentWord();
+
+                // Cancel any ongoing speech
+                this.synth.cancel();
+
+                const utterance = new SpeechSynthesisUtterance(word);
+                utterance.rate = 0.8;
+                utterance.pitch = 1;
+                utterance.volume = 1;
+
+                // Get English voice if available
+                const voices = this.synth.getVoices();
+                const englishVoice = voices.find(voice => voice.lang.startsWith('en'));
+                if (englishVoice) {
+                    utterance.voice = englishVoice;
+                }
+
+                this.synth.speak(utterance);
+
+                // Animate button
+                const btn = document.getElementById('speakBtn');
+                btn.style.animation = 'none';
+                setTimeout(() => {
+                    btn.style.animation = 'speak-pulse 0.5s';
+                }, 10);
+            }
+
+            checkSpelling() {
+                const input = document.getElementById('spellingInput').value.trim();
+
+                if (!input) {
+                    this.showFeedback('Please type your spelling!', 'warning');
+                    return;
+                }
+
+                const correctWord = this.getCurrentWord().toLowerCase();
+                const userInput = input.toLowerCase();
+
+                this.totalAttempts++;
+
+                if (userInput === correctWord) {
+                    this.handleCorrect();
+                } else {
+                    this.handleIncorrect(correctWord);
+                }
+
+                this.saveToSession();
+            }
+
+            handleCorrect() {
+                this.correctCount++;
+                this.streak++;
+
+                // Calculate points (base 10 + streak bonus)
+                const points = 10 + Math.min(this.streak, 10);
+                this.score += points;
+
+                // Mark word as mastered
+                const word = this.getCurrentWord();
+                if (!this.masteredWords.includes(word)) {
+                    this.masteredWords.push(word);
+                }
+
+                // Remove from missed words if in review mode
+                if (this.reviewMode) {
+                    this.missedWords.shift();
+                }
+
+                // Show success feedback
+                this.showFeedback(`Correct! +${points} points`, 'success');
+                this.showFeedbackAnimation('✓', 'success');
+
+                // Play success sound
+                this.playSuccessSound();
+
+                // Move to next word
+                setTimeout(() => {
+                    this.nextWord();
+                }, 1500);
+            }
+
+            handleIncorrect(correctWord) {
+                this.streak = 0;
+
+                // Add to missed words if not already there
+                if (!this.missedWords.includes(correctWord) && !this.reviewMode) {
+                    this.missedWords.push(correctWord);
+                } else if (this.reviewMode) {
+                    // Move to end of review queue
+                    const word = this.missedWords.shift();
+                    this.missedWords.push(word);
+                }
+
+                this.showFeedback(`Incorrect! The correct spelling is: <strong>${correctWord}</strong>`, 'danger');
+                this.showFeedbackAnimation('✗', 'danger');
+
+                // Show the word again
+                setTimeout(() => {
+                    this.speakWord();
+                    this.nextWord();
+                }, 3000);
+            }
+
+            nextWord() {
+                // Check if we're in review mode
+                if (this.reviewMode) {
+                    if (this.missedWords.length === 0) {
+                        // All missed words mastered, continue with regular words
+                        this.reviewMode = false;
+                        this.loadWord();
+                    } else {
+                        // Continue reviewing missed words
+                        this.loadWord();
+                    }
+                } else {
+                    // Check if we need to enter review mode
+                    if (this.currentWordIndex >= WORD_LISTS[this.currentLevel].words.length - 1) {
+                        // Reached end of word list
+                        if (this.missedWords.length > 0) {
+                            // Enter review mode
+                            this.reviewMode = true;
+                            this.showFeedback('Now let\'s review the words you missed!', 'info');
+                            setTimeout(() => {
+                                this.loadWord();
+                            }, 2000);
+                        } else {
+                            // Level complete!
+                            this.completeLevel();
+                        }
+                    } else {
+                        // Move to next word
+                        this.currentWordIndex++;
+                        this.loadWord();
+                    }
+                }
+            }
+
+            completeLevel() {
+                document.getElementById('gameCard').style.display = 'none';
+
+                const pointsEarned = this.score - this.levelStartScore;
+
+                document.getElementById('completedLevel').textContent = this.currentLevel + 1;
+                document.getElementById('wordsMastered').textContent = this.masteredWords.length;
+                document.getElementById('finalAccuracy').textContent = this.getAccuracy();
+                document.getElementById('pointsEarned').textContent = pointsEarned;
+
+                if (this.currentLevel < WORD_LISTS.length - 1) {
+                    document.getElementById('nextLevelNum').textContent = this.currentLevel + 2;
+                    document.getElementById('levelComplete').style.display = 'block';
+                } else {
+                    // Game complete!
+                    this.completeGame();
+                }
+
+                this.createConfetti();
+            }
+
+            completeGame() {
+                document.getElementById('finalScore').textContent = this.score;
+                document.getElementById('overallAccuracy').textContent = this.getAccuracy();
+
+                let totalWords = 0;
+                WORD_LISTS.forEach(list => totalWords += list.words.length);
+                document.getElementById('totalWordsMastered').textContent = totalWords;
+
+                document.getElementById('gameComplete').style.display = 'block';
+
+                this.createConfetti();
+            }
+
+            nextLevel() {
+                document.getElementById('levelComplete').style.display = 'none';
+                this.currentLevel++;
+                this.shuffleWords();
+                this.startGame();
+            }
+
+            restart() {
+                sessionStorage.removeItem('spellingBeeProgress');
+                location.reload();
+            }
+
+            updateUI() {
+                document.getElementById('currentLevel').textContent = this.currentLevel + 1;
+                document.getElementById('totalScore').textContent = this.score;
+                document.getElementById('streak').textContent = this.streak;
+                document.getElementById('accuracy').textContent = this.getAccuracy() + '%';
+
+                const currentList = WORD_LISTS[this.currentLevel];
+                const totalWords = currentList.words.length;
+                let currentWordNum = this.currentWordIndex + 1;
+
+                if (this.reviewMode) {
+                    document.getElementById('currentWord').textContent = 'Review';
+                    document.getElementById('missedBadge').style.display = 'inline-block';
+                    document.getElementById('missedCount').textContent = this.missedWords.length;
+                } else {
+                    document.getElementById('currentWord').textContent = currentWordNum;
+                    if (this.missedWords.length > 0) {
+                        document.getElementById('missedBadge').style.display = 'inline-block';
+                        document.getElementById('missedCount').textContent = this.missedWords.length;
+                    } else {
+                        document.getElementById('missedBadge').style.display = 'none';
+                    }
+                }
+
+                document.getElementById('totalWords').textContent = totalWords;
+
+                const progress = (this.masteredWords.length / totalWords) * 100;
+                document.getElementById('progressBar').style.width = progress + '%';
+                document.getElementById('progressText').textContent = Math.round(progress) + '%';
+            }
+
+            getAccuracy() {
+                if (this.totalAttempts === 0) return 100;
+                return Math.round((this.correctCount / this.totalAttempts) * 100);
+            }
+
+            showFeedback(message, type) {
+                const feedbackDiv = document.getElementById('feedbackMessage');
+                const alertClass = type === 'success' ? 'alert-success' :
+                                  type === 'danger' ? 'alert-danger' :
+                                  type === 'warning' ? 'alert-warning' : 'alert-info';
+
+                feedbackDiv.innerHTML = `<div class="alert ${alertClass}">${message}</div>`;
+            }
+
+            showFeedbackAnimation(symbol, type) {
+                const feedback = document.getElementById('feedbackAnimation');
+                feedback.textContent = symbol;
+                feedback.style.color = type === 'success' ? 'var(--success)' : 'var(--danger)';
+                feedback.classList.add('show');
+
+                setTimeout(() => {
+                    feedback.classList.remove('show');
+                }, 600);
+            }
+
+            playSuccessSound() {
+                // Create a simple beep using Web Audio API
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+            }
+
+            createConfetti() {
+                const celebration = document.getElementById('celebration');
+                celebration.innerHTML = '';
+
+                const colors = ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#ffc107', '#28a745'];
+
+                for (let i = 0; i < 50; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDelay = Math.random() * 0.5 + 's';
+                    confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                    celebration.appendChild(confetti);
+                }
+
+                setTimeout(() => {
+                    celebration.innerHTML = '';
+                }, 3000);
+            }
+        }
+
+        // Initialize game when page loads
+        let game;
+
+        window.addEventListener('load', () => {
+            // Load voices for speech synthesis
+            if ('speechSynthesis' in window) {
+                speechSynthesis.onvoiceschanged = () => {
+                    speechSynthesis.getVoices();
+                };
+            }
+
+            game = new SpellingBeeGame();
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
